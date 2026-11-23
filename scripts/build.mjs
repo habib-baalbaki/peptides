@@ -184,7 +184,25 @@ const organization = {
   logo: { "@type": "ImageObject", url: `${SITE}/icon-512.png`, width: 512, height: 512 },
   email: C.email,
   telephone: telephone(C.phone),
-  sameAs: [C.facebook].filter(Boolean)
+  sameAs: [C.facebook].filter(Boolean),
+  areaServed: "CA",
+  address: { "@type": "PostalAddress", addressCountry: "CA" }
+};
+
+const website = {
+  "@type": "WebSite",
+  "@id": `${SITE}/#website`,
+  url: `${SITE}/`,
+  name: C.brand,
+  publisher: { "@id": ORG_ID },
+  potentialAction: {
+    "@type": "SearchAction",
+    target: {
+      "@type": "EntryPoint",
+      urlTemplate: `${SITE}/shop?q={search_term_string}`
+    },
+    "query-input": "required name=search_term_string"
+  }
 };
 
 function productProperties(p) {
@@ -215,9 +233,45 @@ function productSchema(p, url) {
         url,
         price: p.price.toFixed(2),
         priceCurrency: "CAD",
+        priceValidUntil: `${YEAR + 1}-12-31`,
         availability: "https://schema.org/InStock",
         itemCondition: "https://schema.org/NewCondition",
-        seller: { "@id": ORG_ID }
+        seller: { "@id": ORG_ID },
+        hasMerchantReturnPolicy: {
+          "@type": "MerchantReturnPolicy",
+          applicableCountry: "CA",
+          returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
+          merchantReturnDays: 7,
+          returnMethod: "https://schema.org/ReturnByMail",
+          returnFees: "https://schema.org/FreeReturn"
+        },
+        shippingDetails: {
+          "@type": "OfferShippingDetails",
+          shippingRate: {
+            "@type": "MonetaryAmount",
+            value: C.flatShipping.toFixed(2),
+            currency: "CAD"
+          },
+          shippingDestination: {
+            "@type": "DefinedRegion",
+            addressCountry: "CA"
+          },
+          deliveryTime: {
+            "@type": "ShippingDeliveryTime",
+            handlingTime: {
+              "@type": "QuantitativeValue",
+              minValue: 0,
+              maxValue: 1,
+              unitCode: "d"
+            },
+            transitTime: {
+              "@type": "QuantitativeValue",
+              minValue: 1,
+              maxValue: 3,
+              unitCode: "d"
+            }
+          }
+        }
       }
     },
     {
@@ -266,7 +320,8 @@ function faqSchema(html, url) {
 /* ---------- <head> tags ---------- */
 // Pages that need something other than the defaults
 const PAGE_OPTS = {
-  "product.html": { analytics: false, schema: false } // client-side redirect stub for old ?id= links
+  "product.html": { analytics: false, schema: false }, // client-side redirect stub for old ?id= links
+  "404.html": { analytics: true, schema: false }
 };
 
 function headBlock({ root, url, title, description, image, type, noindex, graph, analytics }) {
@@ -314,7 +369,13 @@ function renderPage(html, { file, root, product, category }) {
 
   let graph = null;
   if (opts.schema) {
-    graph = [organization, ...(product ? productSchema(product, url) : []), ...(category ? categorySchema(category, url) : []), ...faqSchema(product ? html + productScience(product, root) : html, url)];
+    graph = [
+      organization,
+      ...(file === "index.html" ? [website] : []),
+      ...(product ? productSchema(product, url) : []),
+      ...(category ? categorySchema(category, url) : []),
+      ...faqSchema(product ? html + productScience(product, root) : html, url)
+    ];
     guard(`${file} JSON-LD`, JSON.stringify(graph));
   }
 

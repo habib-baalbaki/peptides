@@ -11,7 +11,7 @@
  */
 import { PRODUCTS, CATEGORIES } from "./catalogue.js";
 
-const ROOT_PAGES = new Set(["index", "about", "cart", "contact", "faq", "lab-results", "policies", "shop", "product"]);
+const ROOT_PAGES = new Set(["index", "about", "cart", "contact", "faq", "lab-results", "policies", "shop", "product", "404"]);
 
 export function redirectFor(url) {
   let path = url.pathname;

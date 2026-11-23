@@ -23,7 +23,7 @@
   /* storage: wrapped, since private mode can throw */
   const store = {
     get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } },
-    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }
   };
 
   /* ---------- cart ---------- */
@@ -111,7 +111,9 @@
 
     shop() {
       const params = new URLSearchParams(location.search);
-      const state = { cat: params.get("cat") || "all", q: "", sort: "featured" };
+      const state = { cat: params.get("cat") || "all", q: params.get("q") || "", sort: "featured" };
+      const qInput = $("#q");
+      if (qInput && state.q) qInput.value = state.q;
       fill($("#chips"), R.chips());
 
       function draw() {

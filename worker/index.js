@@ -39,7 +39,19 @@ export default {
         const to = redirectFor(url);
         if (to) return Response.redirect(new URL(to, url.origin).toString(), 301);
       }
-      return env.ASSETS.fetch(request);
+      const res = await env.ASSETS.fetch(request);
+      if (res.status === 404 && (request.method === "GET" || request.method === "HEAD")) {
+        const notFoundReq = new Request(new URL("/404.html", request.url), request);
+        const notFoundRes = await env.ASSETS.fetch(notFoundReq);
+        if (notFoundRes.status === 200) {
+          return new Response(notFoundRes.body, {
+            status: 404,
+            statusText: "Not Found",
+            headers: notFoundRes.headers
+          });
+        }
+      }
+      return res;
     } catch (e) {
       console.error(e);
       return json({ error: "Something went wrong on our side. Please try again." }, 500);

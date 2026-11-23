@@ -111,7 +111,9 @@
 
     shop() {
       const params = new URLSearchParams(location.search);
-      const state = { cat: params.get("cat") || "all", q: "", sort: "featured" };
+      const state = { cat: params.get("cat") || "all", q: params.get("q") || "", sort: "featured" };
+      const qInput = $("#q");
+      if (qInput && state.q) qInput.value = state.q;
       fill($("#chips"), R.chips());
 
       function draw() {
