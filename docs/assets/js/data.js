@@ -138,7 +138,7 @@ window.NXT_PRODUCTS = [
   { id: "retatrutide-40", name: "R3taa", size: "40 mg", price: 200, cat: "metabolic", cap: "#5aa9e6", img: "retatrutide-40.jpg",
     tagline: "GLP-1 / GIP / glucagon triple agonist",
     desc: "Retatrutide is a next-generation triple agonist of the GLP-1, GIP and glucagon receptors, researched for metabolic modulation. It is studied for effects on energy expenditure, glucose homeostasis and body-weight regulation in incretin-based research." },
-  { id: "dsip", name: "DSIP", size: "5 mg", price: 60, cat: "neuro", cap: "#7b3fa0",
+  { id: "dsip", name: "DSIP", size: "5 mg", price: 60, cat: "neuro", cap: "#7b3fa0", img: "dsip.jpg",
     tagline: "Delta sleep-inducing peptide",
     desc: "DSIP is a naturally occurring nonapeptide first isolated from rabbit brain during slow-wave sleep. It is studied in research models for effects on sleep architecture, stress-hormone regulation and neuroendocrine signalling." },
   { id: "selank", name: "Selank", size: "10 mg", price: 60, cat: "neuro", cap: "#c46a9c",
