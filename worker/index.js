@@ -6,13 +6,15 @@
  *
  *   POST /api/order       store an order (totals recomputed here) and email the owner
  *   POST /api/subscribe   store a newsletter signup
- *   GET  /api/admin/export?type=orders|subscribers   CSV download, needs ADMIN_TOKEN
+ *   GET  /api/admin/export?type=orders|subscribers   CSV download, needs ADMIN_TOKEN or an admin login
+ *   /api/admin/*          product editor behind Cloudflare Access (worker/admin.js)
  *
  * Bindings: DB (D1), ORDER_EMAIL (send_email), ADMIN_TOKEN (secret).
  */
 import { EmailMessage } from "cloudflare:email";
 import { CONFIG, PRODUCTS } from "./catalogue.js";
 import { redirectFor } from "./redirects.js";
+import { handleAdmin, accessUser } from "./admin.js";
 
 const MAX_BODY = 10_000;
 const PROVINCES = Object.keys(CONFIG.taxRates);
@@ -34,6 +36,7 @@ export default {
       if (url.pathname === "/api/order" && request.method === "POST") return await order(request, env, ctx);
       if (url.pathname === "/api/subscribe" && request.method === "POST") return await subscribe(request, env);
       if (url.pathname === "/api/admin/export" && request.method === "GET") return await exportCsv(request, env, url);
+      if (url.pathname.startsWith("/api/admin/")) return await handleAdmin(request, env, url);
       if (url.pathname.startsWith("/api/")) return json({ error: "Not found" }, 404);
       if (request.method === "GET" || request.method === "HEAD") {
         const to = redirectFor(url);
@@ -240,7 +243,7 @@ const csvCell = (v) => {
 
 async function exportCsv(request, env, url) {
   const auth = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") || url.searchParams.get("token") || "";
-  if (!sameToken(auth, env.ADMIN_TOKEN || "")) return json({ error: "Unauthorized" }, 401);
+  if (!sameToken(auth, env.ADMIN_TOKEN || "") && !(await accessUser(request, env)).ok) return json({ error: "Unauthorized" }, 401);
   const type = url.searchParams.get("type");
   const sql = { orders: "SELECT * FROM orders ORDER BY created_at DESC", subscribers: "SELECT email, created_at, source FROM subscribers ORDER BY created_at DESC" }[type];
   if (!sql) return json({ error: "type must be orders or subscribers" }, 400);

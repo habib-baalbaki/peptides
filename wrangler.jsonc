@@ -30,7 +30,15 @@
 	],
 	"vars": {
 		"ORDER_TO": "nxtcanada@outlook.com",
-		"ORDER_FROM": "orders@nxtcanada.ca"
+		"ORDER_FROM": "orders@nxtcanada.ca",
+		// Admin panel (/admin, worker/admin.js). Login is Cloudflare Access; until both ACCESS_ values
+		// are filled in, every /api/admin/* request is refused. Setup: README, "Admin panel".
+		"ACCESS_TEAM_DOMAIN": "",   // e.g. "nxtcanada.cloudflareaccess.com"
+		"ACCESS_AUD": "",           // Access application > Overview > Application Audience (AUD) Tag
+		"ADMIN_EMAILS": "",         // optional extra allowlist, comma-separated; empty = whoever Access lets in
+		"GITHUB_REPO": "habib-baalbaki/peptides",
+		"GITHUB_BRANCH": "main"
+		// secret (not here): GITHUB_TOKEN, via `npx wrangler secret put GITHUB_TOKEN`
 	},
 	"observability": {
 		"enabled": true

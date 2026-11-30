@@ -2,5 +2,6 @@ User-agent: *
 Allow: /
 Disallow: /cart.html
 Disallow: /cart
+Disallow: /admin
 
 Sitemap: https://nxtcanada.ca/sitemap.xml

@@ -82,7 +82,38 @@ Locally, order emails are written to `.wrangler/tmp/email/` instead of being sen
 
 - Each order email shows the exact crypto amount and wallet. Match incoming payments by amount, then ship.
 - First-order discount: the email flags it. Check the export to make sure that email address hasn't ordered before.
-- The order `status` column starts as `awaiting_payment`. There's no admin page yet, so keep track of shipping in your own records or update the column with `npx wrangler d1 execute`.
+- The order `status` column starts as `awaiting_payment`. The admin page edits products only, so keep track of shipping in your own records or update the column with `npx wrangler d1 execute`.
+
+## Admin panel (add products, change prices)
+
+`https://nxtcanada.ca/admin` lists every product. You can change prices right in the list, or open a product to edit its name, size, category, description, photo or "Best seller" badge, add a new product, or remove one. Nothing changes until you click **Save & publish**.
+
+**What happens on save:** the Worker ([worker/admin.js](worker/admin.js)) writes your changes into `assets/js/data.js`, plus any new photo into `assets/img/`, as one commit to GitHub. The **Build and deploy** GitHub Action ([.github/workflows/deploy.yml](.github/workflows/deploy.yml)) then runs `npm run build` and `npm run check`, commits the regenerated pages and deploys. The site is updated in about 2 minutes, and the admin page shows the progress. If the build or checks fail, nothing is deployed and the old version stays live. Every save is a normal Git commit, so you can undo one with `git revert`.
+
+**Login:** Cloudflare Access sits in front of `/admin` and `/api/admin/*`. You enter your email and type in the one-time code you're sent. The Worker also checks the Access token itself, and refuses every admin request if Access isn't configured.
+
+### One-time setup
+
+1. **GitHub token.** Go to GitHub, then Settings → Developer settings → Fine-grained tokens → Generate new token.
+   - **Repository access:** only `habib-baalbaki/peptides`.
+   - **Permissions:** *Contents: Read and write*, *Actions: Read-only*.
+   - **Expiration:** up to a year. Put a reminder in your calendar.
+
+   Then run `npx wrangler secret put GITHUB_TOKEN` and paste the token.
+2. **Cloudflare deploy token, for the GitHub Action.** Go to Cloudflare dashboard → My Profile → API Tokens → Create Token, and use the **Edit Cloudflare Workers** template. In the GitHub repo, open Settings → Secrets and variables → Actions and add two secrets:
+   - `CLOUDFLARE_API_TOKEN`: the token you just created.
+   - `CLOUDFLARE_ACCOUNT_ID`: shown on the right side of the Cloudflare dashboard's Workers & Pages page.
+
+   If your Cloudflare Worker is also connected to GitHub under Workers & Pages → peptides → Settings → Build, disconnect it. Otherwise each save deploys twice, and the first deploy is the half-built one.
+3. **Cloudflare Access.** Go to Cloudflare dashboard → Zero Trust (the free plan is enough) → Access → Applications → Add an application → Self-hosted.
+   - **Application domain:** `nxtcanada.ca`, path `admin`. Click "+ Add domain" and add `nxtcanada.ca`, path `api/admin`.
+   - **Policy:** Action *Allow*, Include → *Emails* → your email address(es).
+   - **Login method:** One-time PIN.
+   - After saving, open the application's **Overview** tab and copy the **Application Audience (AUD) Tag**. Your team domain is under Zero Trust → Settings → Custom pages, for example `nxtcanada.cloudflareaccess.com`.
+4. In [wrangler.jsonc](wrangler.jsonc), fill in `ACCESS_TEAM_DOMAIN` and `ACCESS_AUD`. Optionally set `ADMIN_EMAILS` to the same addresses as a second check. Then commit and push. These values aren't secrets, but they have to be in the file, because `wrangler deploy` replaces any variables set in the dashboard.
+5. Open `https://nxtcanada.ca/admin`, sign in, change one price, and save. Then check that the GitHub Actions tab shows a green run and the product page shows the new price.
+
+**After a save, run `git pull` before editing anything locally,** because the admin and the Action both commit to `main`. Pushing to `main` yourself now deploys too, so you no longer need `npx wrangler deploy`.
 
 ## Before launch checklist
 

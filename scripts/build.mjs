@@ -482,6 +482,7 @@ outputs.set("robots.txt", [
   "Allow: /",
   "Disallow: /cart.html",
   "Disallow: /cart",
+  "Disallow: /admin",
   "",
   `Sitemap: ${SITE}/sitemap.xml`,
   ""
@@ -536,14 +537,16 @@ write(rel("worker/catalogue.js"), [
   ""
 ].join("\n"));
 
-// assets/ is copied byte for byte
-(function mirror(dir) {
+// assets/ and admin/ (the product editor, see worker/admin.js) are copied byte for byte
+function mirror(dir) {
   for (const e of fs.readdirSync(rel(dir), { withFileTypes: true })) {
     const f = path.join(dir, e.name);
     if (e.isDirectory()) mirror(f);
     else write(path.join(DOCS, f), fs.readFileSync(rel(f)));
   }
-})("assets");
+}
+mirror("assets");
+mirror("admin");
 
 // remove product pages whose product no longer exists
 for (const base of [ROOT, DOCS]) for (const sub of ["products", "category"]) {

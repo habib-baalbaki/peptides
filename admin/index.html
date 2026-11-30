@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Admin · NXT Peptides Canada</title>
+<meta name="description" content="Product and price editor for NXT Peptides Canada. Sign-in required.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<style>
+  :root { --ink:#111316; --muted:#6b7079; --line:#e3e5e9; --bg:#f5f6f8; --surface:#fff; --ok:#1f8a57; --warn:#fff6e0; --warn-ink:#7a5300; --bad:#b42318; --bad-bg:#fdecea; --edit:#fff8db; --r:12px; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:var(--bg); padding-bottom:110px; }
+  header { background:var(--ink); color:#fff; padding:14px 16px; display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+  header b { font-size:17px; } header .sp { flex:1; } header a { color:#c9ccd1; font-size:13px; }
+  #who { color:#9aa0a8; font-size:13px; }
+  main { max-width:1100px; margin:0 auto; padding:16px; }
+  .bar { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:4px 0 14px; }
+  .bar input[type=search] { flex:1; min-width:180px; }
+  input, select, textarea, button { font:inherit; color:inherit; }
+  input, select, textarea { border:1px solid var(--line); border-radius:8px; padding:8px 10px; background:#fff; width:100%; }
+  textarea { min-height:120px; resize:vertical; }
+  button { border:1px solid var(--ink); background:var(--ink); color:#fff; border-radius:8px; padding:8px 14px; cursor:pointer; white-space:nowrap; }
+  button.ghost { background:#fff; color:var(--ink); border-color:var(--line); }
+  button.danger { background:#fff; color:var(--bad); border-color:#f3c3be; }
+  button:disabled { opacity:.5; cursor:default; }
+  .msg { padding:10px 14px; border-radius:var(--r); margin:0 0 14px; }
+  .msg.err { background:var(--bad-bg); color:var(--bad); } .msg.info { background:var(--warn); color:var(--warn-ink); } .msg.ok { background:#e8f5ee; color:var(--ok); }
+  .msg:empty { display:none; }
+  .list { background:var(--surface); border:1px solid var(--line); border-radius:var(--r); overflow:hidden; }
+  .row { display:grid; grid-template-columns:44px 1fr 150px 110px 64px 72px; gap:10px; align-items:center; padding:8px 12px; border-top:1px solid var(--line); }
+  .row:first-child { border-top:0; }
+  .row.head { font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; background:var(--bg); }
+  .row.changed { background:var(--edit); } .row.added { background:#e8f5ee; } .row.removed { background:var(--bad-bg); }
+  .row.removed .name { text-decoration:line-through; }
+  .thumb { width:44px; height:56px; object-fit:contain; background:#e4e4e2; border-radius:6px; }
+  .name { font-weight:600; } .name small { display:block; font-weight:400; color:var(--muted); }
+  .dot { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:6px; vertical-align:1px; }
+  .price { position:relative; } .price span { position:absolute; left:9px; top:50%; transform:translateY(-50%); color:var(--muted); }
+  .price input { padding-left:20px; text-align:right; }
+  .best { text-align:center; } .best input { width:18px; height:18px; }
+  .cat { color:var(--muted); font-size:13px; }
+  footer { position:fixed; left:0; right:0; bottom:0; background:#fff; border-top:1px solid var(--line); padding:12px 16px; box-shadow:0 -6px 20px rgba(17,19,22,.06); }
+  footer .in { max-width:1100px; margin:0 auto; display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+  #pending { flex:1; min-width:200px; color:var(--muted); font-size:14px; }
+  #deploy { font-size:13px; color:var(--muted); width:100%; } #deploy:empty { display:none; } #deploy a { color:inherit; }
+  dialog { border:0; border-radius:16px; padding:0; width:min(640px, calc(100vw - 32px)); max-height:calc(100vh - 32px); }
+  dialog::backdrop { background:rgba(17,19,22,.45); }
+  dialog form { padding:20px; display:grid; gap:12px; }
+  dialog h2 { margin:0 0 4px; font-size:19px; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  label { display:grid; gap:4px; font-size:13px; color:var(--muted); }
+  label.check { display:flex; align-items:center; gap:8px; color:var(--ink); } label.check input { width:18px; height:18px; }
+  .imgpick { display:flex; gap:12px; align-items:center; } .imgpick img { width:64px; height:80px; object-fit:contain; background:#e4e4e2; border-radius:8px; }
+  .imgpick > div { flex:1; display:grid; gap:6px; }
+  .actions { display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap; } .actions .sp { flex:1; }
+  .hint { font-size:12px; color:var(--muted); margin:0; }
+  @media (max-width:720px) {
+    .row { grid-template-columns:44px 1fr 96px 56px; }
+    .row .cat, .row .best { display:none; }
+    .grid2 { grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <b>NXT Admin</b><span id="who"></span><span class="sp"></span>
+  <a data-href="/api/admin/export?type=orders">Orders CSV</a>
+  <a data-href="/api/admin/export?type=subscribers">Subscribers CSV</a>
+  <a data-href="/" target="_blank" rel="noopener">View site ↗</a>
+  <a data-href="/cdn-cgi/access/logout">Sign out</a>
+</header>
+<main>
+  <p id="msg" class="msg"></p>
+  <div class="bar">
+    <input type="search" id="q" placeholder="Search products" aria-label="Search products">
+    <button type="button" id="add">+ Add product</button>
+  </div>
+  <div class="list" id="list" aria-live="polite"><div class="row"><span></span><span>Loading catalogue…</span></div></div>
+  <p class="hint" style="margin-top:10px">Edit prices right in the list, or click a product name to change everything else. Nothing goes live until you click <b>Save &amp; publish</b>.</p>
+</main>
+
+<footer>
+  <div class="in">
+    <span id="pending">No unsaved changes.</span>
+    <button type="button" class="ghost" id="discard" disabled>Discard</button>
+    <button type="button" id="save" disabled>Save &amp; publish</button>
+    <span id="deploy"></span>
+  </div>
+</footer>
+
+<dialog id="dlg">
+  <form method="dialog" id="form">
+    <h2 id="dlgTitle">Edit product</h2>
+    <div class="grid2">
+      <label>Name <input name="name" required maxlength="60" placeholder="BPC-157"></label>
+      <label>Size <input name="size" required maxlength="20" placeholder="10 mg"></label>
+    </div>
+    <div class="grid2">
+      <label>Price (CAD) <input name="price" type="number" min="0" step="0.01" required></label>
+      <label>Category <select name="cat" required></select></label>
+    </div>
+    <div class="grid2">
+      <label>Product id (page address) <input name="id" required maxlength="40" pattern="[a-z0-9]+(-[a-z0-9]+)*"></label>
+      <label>Cap colour <input name="cap" type="color"></label>
+    </div>
+    <p class="hint" id="idHint">The page will be nxtcanada.ca/products/<b id="idPreview"></b>. It can't be changed after the product is published.</p>
+    <label>Tagline (short line under the name) <input name="tagline" maxlength="120"></label>
+    <label>Description <textarea name="desc" required maxlength="2000"></textarea></label>
+    <p class="hint">Research-model language only: no dosing, human use or health claims. "Made in Canada", "pharmaceutical grade" and "Health Canada approved" are blocked.</p>
+    <div class="imgpick">
+      <img id="imgPreview" alt="">
+      <div>
+        <label>Photo <select name="img"></select></label>
+        <label>…or upload a new one (JPG/PNG, resized automatically) <input type="file" id="file" accept="image/jpeg,image/png,image/webp"></label>
+      </div>
+    </div>
+    <label class="check"><input type="checkbox" name="best"> Show "Best seller" badge</label>
+    <div class="actions">
+      <button type="button" class="danger" id="remove">Remove product</button>
+      <span class="sp"></span>
+      <button type="button" class="ghost" id="cancel">Cancel</button>
+      <button type="submit" id="apply">Apply</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  // absolute links are set here rather than in the HTML: scripts/check.mjs treats root-relative links as file paths
+  document.querySelectorAll("a[data-href]").forEach((a) => { a.href = a.dataset.href; });
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const money = (n) => "$" + Number(n).toFixed(2).replace(/\.00$/, "");
+  let CAT_NAMES = {};
+
+  let state = { sha: "", original: [], items: [], images: [], categories: [], uploads: {} };
+  let editing = null; // index into state.items, or -1 for a new product
+  let pendingUpload = null;
+
+  async function api(path, init) {
+    const res = await fetch(path, { credentials: "same-origin", ...init });
+    const ct = res.headers.get("content-type") || "";
+    if (!ct.includes("json")) throw new Error(res.status === 200 ? "Your sign-in expired. Reload the page to sign in again." : `HTTP ${res.status}`);
+    const data = await res.json();
+    if (!res.ok) throw Object.assign(new Error(data.error || `HTTP ${res.status}`), { status: res.status });
+    return data;
+  }
+  const say = (text, kind = "info") => { const m = $("#msg"); m.className = "msg " + kind; m.textContent = text || ""; };
+
+  async function load() {
+    say("");
+    try {
+      const me = await api("/api/admin/me");
+      $("#who").textContent = me.email ? "· " + me.email : "";
+      const c = await api("/api/admin/catalogue");
+      const items = new Function(`"use strict"; return ${c.source};`)();
+      CAT_NAMES = Object.fromEntries(c.categories.map((x) => [x.id, x.name]));
+      state = { sha: c.sha, original: structuredClone(items), items: items.map((p) => ({ ...p })), images: c.images, categories: c.categories.map((x) => x.id), uploads: {} };
+      render();
+      pollDeploy();
+    } catch (e) {
+      $("#list").innerHTML = "";
+      say(e.message, "err");
+    }
+  }
+
+  const imgUrl = (name) => state.uploads[name]?.dataUrl || (name ? `/assets/img/${encodeURIComponent(name)}` : "/assets/img/vial.svg");
+  const byId = (list) => Object.fromEntries(list.map((p) => [p.id, p]));
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+  function changes() {
+    const before = byId(state.original), out = [];
+    for (const p of state.items) {
+      const o = before[p.id];
+      if (p._removed) { if (o) out.push(`remove ${o.name} ${o.size}`); continue; }
+      if (!o) { out.push(`add ${p.name} ${p.size} ${money(p.price)}`); continue; }
+      const clean = { ...p }; delete clean._removed;
+      if (same(clean, o)) continue;
+      if (o.price !== p.price) out.push(`${p.name} ${p.size} ${money(o.price)} → ${money(p.price)}`);
+      else out.push(`edit ${p.name} ${p.size}`);
+    }
+    return out;
+  }
+
+  function render() {
+    const q = $("#q").value.trim().toLowerCase();
+    const before = byId(state.original);
+    const rows = state.items.map((p, i) => {
+      if (q && !`${p.name} ${p.size} ${p.id} ${p.cat}`.toLowerCase().includes(q)) return "";
+      const o = before[p.id];
+      const cls = p._removed ? "removed" : !o ? "added" : same({ ...p, _removed: undefined }, { ...o, _removed: undefined }) ? "" : "changed";
+      return `<div class="row ${cls}" data-i="${i}">
+        <img class="thumb" src="${esc(imgUrl(p.img))}" alt="" loading="lazy">
+        <a href="#" class="name" data-edit="${i}"><span class="dot" style="background:${esc(p.cap)}"></span>${esc(p.name)}<small>${esc(p.size)} · /products/${esc(p.id)}</small></a>
+        <span class="cat">${esc(CAT_NAMES[p.cat] || p.cat)}</span>
+        <label class="price" aria-label="Price for ${esc(p.name)}"><span>$</span><input type="number" min="0" step="0.01" value="${esc(p.price)}" data-price="${i}" ${p._removed ? "disabled" : ""}></label>
+        <span class="best" title="Best seller badge"><input type="checkbox" data-best="${i}" ${p.best ? "checked" : ""} ${p._removed ? "disabled" : ""} aria-label="Best seller"></span>
+        <button type="button" class="ghost" data-edit="${i}">${p._removed ? "Undo" : "Edit"}</button>
+      </div>`;
+    }).join("");
+    $("#list").innerHTML = `<div class="row head"><span></span><span>Product</span><span class="cat">Category</span><span>Price</span><span class="best">Best</span><span></span></div>` + (rows || `<div class="row"><span></span><span>No products match.</span></div>`);
+    updateFooter();
+  }
+
+  function updateFooter() {
+    const list = changes();
+    const n = list.length;
+    $("#pending").textContent = n ? `${n} unsaved change${n > 1 ? "s" : ""}: ${list.slice(0, 3).join("; ")}${n > 3 ? "; …" : ""}` : "No unsaved changes.";
+    $("#save").disabled = $("#discard").disabled = !n;
+  }
+
+  $("#list").addEventListener("input", (e) => {
+    const i = e.target.dataset.price;
+    if (i == null) return;
+    const v = e.target.value === "" ? NaN : Math.round(Number(e.target.value) * 100) / 100;
+    if (Number.isFinite(v) && v >= 0) state.items[i].price = v;
+    const row = e.target.closest(".row");
+    const o = state.original.find((x) => x.id === state.items[i].id);
+    row.classList.toggle("changed", !!o && !same({ ...state.items[i], _removed: undefined }, { ...o, _removed: undefined }));
+    updateFooter();
+  });
+  $("#list").addEventListener("change", (e) => {
+    const i = e.target.dataset.best;
+    if (i == null) return;
+    if (e.target.checked) state.items[i].best = true; else delete state.items[i].best;
+    render();
+  });
+  $("#list").addEventListener("click", (e) => {
+    const t = e.target.closest("[data-edit]");
+    if (!t) return;
+    e.preventDefault();
+    const i = +t.dataset.edit;
+    if (state.items[i]._removed) { delete state.items[i]._removed; render(); return; }
+    openEditor(i);
+  });
+  $("#q").addEventListener("input", render);
+  $("#add").addEventListener("click", () => openEditor(-1));
+
+  /* ---------- editor dialog ---------- */
+  const f = $("#form");
+  const slug = (s) => s.toLowerCase().replace(/\+/g, " ").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
+
+  function fillSelects(current) {
+    f.cat.innerHTML = state.categories.map((c) => `<option value="${esc(c)}">${esc(CAT_NAMES[c] || c)}</option>`).join("");
+    const imgs = [...new Set([...state.images, ...Object.keys(state.uploads), current].filter(Boolean))].sort();
+    f.img.innerHTML = `<option value="">Plain vial (no photo)</option>` + imgs.map((n) => `<option value="${esc(n)}">${esc(n)}</option>`).join("");
+  }
+
+  function openEditor(i) {
+    editing = i;
+    pendingUpload = null;
+    $("#file").value = "";
+    const isNew = i < 0;
+    const published = !isNew && state.original.some((o) => o.id === state.items[i].id);
+    const p = isNew ? { id: "", name: "", size: "", price: "", cat: state.categories[0], cap: "#5aa9e6", img: "", tagline: "", desc: "" } : state.items[i];
+    fillSelects(p.img);
+    $("#dlgTitle").textContent = isNew ? "Add product" : `Edit ${p.name} ${p.size}`;
+    for (const k of ["name", "size", "price", "cat", "cap", "img", "tagline", "desc", "id"]) f[k].value = p[k] ?? "";
+    f.best.checked = !!p.best;
+    f.id.readOnly = published;
+    f.id.dataset.auto = isNew ? "1" : "";
+    $("#remove").hidden = isNew;
+    $("#remove").textContent = published ? "Remove product" : "Delete draft";
+    previewImg();
+    $("#idPreview").textContent = f.id.value || "…";
+    $("#dlg").showModal();
+  }
+
+  const autoId = () => { if (f.id.dataset.auto) { f.id.value = slug(`${f.name.value} ${f.size.value.replace(/\s+/g, "")}`.replace(/(\d+)mg$/i, "$1")); } $("#idPreview").textContent = f.id.value || "…"; };
+  f.name.addEventListener("input", autoId);
+  f.size.addEventListener("input", autoId);
+  f.id.addEventListener("input", () => { f.id.dataset.auto = ""; $("#idPreview").textContent = f.id.value || "…"; });
+  const previewImg = () => { $("#imgPreview").src = pendingUpload?.dataUrl || imgUrl(f.img.value); };
+  f.img.addEventListener("change", () => { pendingUpload = null; $("#file").value = ""; previewImg(); });
+
+  // resize uploads to the size the site uses (440 px wide), as JPEG
+  $("#file").addEventListener("change", async () => {
+    const file = $("#file").files[0];
+    if (!file) return;
+    try {
+      const bmp = await createImageBitmap(file);
+      const w = Math.min(440, bmp.width), h = Math.round(bmp.height * (w / bmp.width));
+      const c = Object.assign(document.createElement("canvas"), { width: w, height: h });
+      const g = c.getContext("2d");
+      g.fillStyle = "#fff"; g.fillRect(0, 0, w, h);
+      g.drawImage(bmp, 0, 0, w, h);
+      const dataUrl = c.toDataURL("image/jpeg", 0.86);
+      if (dataUrl.length * 0.75 > 1_400_000) throw new Error("That photo is still too large after resizing.");
+      pendingUpload = { dataUrl };
+      previewImg();
+    } catch (e) { alert(e.message || "Couldn't read that image."); $("#file").value = ""; }
+  });
+
+  $("#cancel").addEventListener("click", () => $("#dlg").close());
+  $("#remove").addEventListener("click", () => {
+    const p = state.items[editing];
+    const published = state.original.some((o) => o.id === p.id);
+    if (!published) { state.items.splice(editing, 1); }
+    else if (confirm(`Remove ${p.name} ${p.size} from the site? Its page will be deleted when you publish.`)) { p._removed = true; }
+    else return;
+    $("#dlg").close(); render();
+  });
+
+  f.addEventListener("submit", (e) => {
+    const p = {
+      id: f.id.value.trim(), name: f.name.value.trim(), size: f.size.value.trim(),
+      price: Math.round(Number(f.price.value) * 100) / 100, cat: f.cat.value, cap: f.cap.value,
+      img: f.img.value, tagline: f.tagline.value.trim(), desc: f.desc.value.trim()
+    };
+    if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(p.id)) { e.preventDefault(); alert("Product id: lowercase letters, numbers and dashes only."); return; }
+    if (state.items.some((x, j) => x.id === p.id && j !== editing)) { e.preventDefault(); alert(`Another product already uses the id "${p.id}".`); return; }
+    if (pendingUpload) {
+      let name = `${p.id}.jpg`;
+      if (state.images.includes(name)) name = `${p.id}-${Date.now().toString(36)}.jpg`; // new file name, so browsers don't show the cached old photo
+      state.uploads[name] = pendingUpload;
+      p.img = name;
+    }
+    const base = editing >= 0 ? state.items[editing] : {};
+    const merged = { ...base, ...p };
+    if (!merged.img) delete merged.img;
+    if (f.best.checked) merged.best = true; else delete merged.best;
+    if (editing >= 0) state.items[editing] = merged; else state.items.push(merged);
+    render();
+  });
+
+  /* ---------- save ---------- */
+  $("#discard").addEventListener("click", () => {
+    if (!confirm("Throw away all unsaved changes?")) return;
+    state.items = state.original.map((p) => ({ ...p }));
+    state.uploads = {};
+    render();
+  });
+
+  $("#save").addEventListener("click", async () => {
+    const list = changes();
+    if (!list.length) return;
+    const products = state.items.filter((p) => !p._removed).map((p) => { const c = { ...p }; delete c._removed; return c; });
+    const used = new Set(products.map((p) => p.img));
+    const images = Object.entries(state.uploads).filter(([n]) => used.has(n)).map(([name, u]) => ({ name, base64: u.dataUrl.split(",")[1] }));
+    $("#save").disabled = true; $("#save").textContent = "Saving…";
+    try {
+      const r = await api("/api/admin/products", {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ sha: state.sha, products, images, summary: list.join("; ") })
+      });
+      if (r.unchanged) { say("Nothing to save: the catalogue already matches.", "info"); }
+      else { say("Saved. The site is rebuilding now and your changes will be live in about 2 minutes.", "ok"); }
+      await load();
+      pollDeploy(Date.now());
+    } catch (e) {
+      say(e.message, "err");
+    } finally {
+      $("#save").textContent = "Save & publish"; updateFooter();
+    }
+  });
+
+  window.addEventListener("beforeunload", (e) => { if (changes().length) { e.preventDefault(); e.returnValue = ""; } });
+
+  /* ---------- deploy status ---------- */
+  let pollTimer = null;
+  // savedAt: when we just saved, keep polling until that save's run appears and completes
+  async function pollDeploy(savedAt) {
+    clearTimeout(pollTimer);
+    try {
+      const { runs } = await api("/api/admin/status");
+      const r = runs[0];
+      const waitingForRun = savedAt && (!r || new Date(r.at).getTime() < savedAt - 60000);
+      if (waitingForRun) {
+        $("#deploy").textContent = "⏳ Publishing… (waiting for the build to start)";
+        if (Date.now() - savedAt < 6 * 60000) pollTimer = setTimeout(() => pollDeploy(savedAt), 8000);
+        return;
+      }
+      if (!r) { $("#deploy").textContent = ""; return; }
+      const when = new Date(r.at).toLocaleString();
+      const label = r.status !== "completed" ? "⏳ Publishing… (building and deploying)" : r.conclusion === "success" ? "✓ Live" : `✗ Publish failed (${r.conclusion}). Open the log to see why; the previous version is still live.`;
+      $("#deploy").innerHTML = `Last publish: ${esc(label)} · ${esc(when)} · <a href="${esc(r.url)}" target="_blank" rel="noopener">log</a>`;
+      if (r.status !== "completed") pollTimer = setTimeout(() => pollDeploy(savedAt), 10000);
+    } catch { /* status is optional */ }
+  }
+
+  load();
+})();
+</script>
+</body>
+</html>
